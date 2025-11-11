@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Merchant of Life | เกมชีววิทยา</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@400;600&display=swap');
+    :root{
+      --bg:#eafaf1; --text:#2c3e50; --card:#fff;
+      --btn:#27ae60; --btn-hover:#219150; --accent:#16a085;
+      --glass: rgba(255,255,255,0.06);
+    }
+    body.dark{ --bg:#121a14; --text:#ecf0f1; --card:#1f2a23; --btn-hover:#1b7a44; --glass: rgba(0,0,0,0.25); }
+    *{box-sizing:border-box}
+    body{
+      font-family:"Prompt",sans-serif;
+      margin:0;padding:0;
+      background:var(--bg) url('https://cdn.pixabay.com/photo/2021/01/13/11/47/dna-5913618_1280.jpg') no-repeat center/cover;
+      color:var(--text); min-height:100vh;
+      transition:background-color .25s,color .25s;
+    }
+    .container{max-width:760px;margin:72px auto;background:var(--card);border-radius:14px;padding:26px;box-shadow:0 10px 30px rgba(0,0,0,.22);text-align:center}
+    .bio-decor{font-size:64px;color:var(--accent);margin-bottom:6px}
+    h1{margin:6px 0;color:var(--accent)}
+    .top-bar{position:fixed;top:12px;right:16px;display:flex;gap:8px;z-index:20}
+    .btn{background:var(--btn);color:#fff;border:0;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:700}
+    .btn:hover{background:var(--btn-hover)}
+    .energy{position:fixed;top:12px;left:16px;display:flex;align-items:center;gap:8px;font-weight:700;z-index:20}
+    .energy img{width:28px}
+    .mode-list{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+    .mode{display:grid;grid-template-columns:1fr auto;align-items:center;padding:12px;border-radius:10px;background:var(--btn);color:#fff;cursor:pointer;border:0}
+    .mode small{opacity:.9;font-weight:400}
+    .option{display:block;width:100%;margin:8px 0;padding:12px;border-radius:10px;border:0;background:var(--btn);color:#fff;cursor:pointer;font-weight:600}
+    .option:hover{background:var(--btn-hover)}
+    #timer{font-weight:700;margin-top:10px;color:var(--accent)}
+    .answer-box{display:none;margin-top:14px;padding:12px;border-radius:10px;background:rgba(0,0,0,.05);text-align:left}
+    dialog{border:none;border-radius:12px;padding:0}
+    dialog header{padding:12px 14px;border-bottom:1px solid rgba(0,0,0,.06);display:flex;justify-content:space-between;align-items:center}
+    dialog .body{padding:14px}
+    .footer{margin-top:28px;color:#555;font-size:14px;opacity:.85}
+    .small-row{display:flex;gap:8px;justify-content:center;margin-top:10px}
+    /* NEW: confirm overlay (big almost-full-screen button) */
+    #confirmOverlay{
+      position:fixed;
+      left:50%; transform:translateX(-50%);
+      bottom:10px;
+      z-index:1000;
+      width:94%;
+      max-width:900px;
+      height:62vh; /* ขนาดใหญ่เกือบเต็มจอ */
+      border-radius:18px;
+      display:none; /* shown programmatically */
+      flex-direction:column;
+      overflow:hidden;
+      box-shadow:0 30px 80px rgba(0,0,0,0.45);
+      backdrop-filter: blur(6px) saturate(120%);
+      -webkit-backdrop-filter: blur(6px) saturate(120%);
+      background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(245,249,246,0.9));
+      color:var(--text);
+      transition:transform .36s cubic-bezier(.2,.9,.3,1), opacity .25s;
+    }
+    body.dark #confirmOverlay{
+      background: linear-gradient(180deg, rgba(22,26,24,0.96), rgba(28,34,30,0.94));
+    }
+    #confirmHeader{
+      padding:18px 20px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      border-bottom:1px solid rgba(0,0,0,0.06);
+    }
+    #confirmHeader h3{margin:0;font-size:18px}
+    #confirmBody{
+      padding:18px 20px;
+      flex:1;
+      overflow:auto;
+      font-size:16px;
+      line-height:1.45;
+      color:var(--text);
+    }
+    .confirm-answer{margin-top:8px;padding:12px;border-radius:10px;background:rgba(0,0,0,0.04);font-weight:700}
+    .confirm-explain{margin-top:12px;padding:12px;border-radius:10px;background:rgba(0,0,0,0.03);color:#333;white-space:pre-wrap}
+    #bigConfirmBtnWrapper{
+      padding:14px;
+      background:linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.01));
+    }
+    #bigConfirmBtn{
+      width:100%;
+      padding:18px;
+      border-radius:14px;
+      border:0;
+      font-size:20px;
+      font-weight:800;
+      cursor:pointer;
+      background: linear-gradient(90deg, #0ea360, #16a085);
+      color:#fff;
+      box-shadow: 0 10px 30px rgba(22,160,133,0.28);
+    }
+    #bigConfirmBtn:active{transform:translateY(1px)}
+    /* smaller close / subtle */
+    .confirm-close{
+      background:none;border:0;font-size:20px;cursor:pointer;opacity:.7;padding:6px;border-radius:8px
+    }
+    @media(max-width:600px){
+      .container{margin:56px 14px;padding:18px}.bio-decor{font-size:52px}
+      #confirmOverlay{height:68vh;border-radius:14px}
+      #bigConfirmBtn{font-size:18px;padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <!-- energy display -->
+  <div class="energy" id="energy-box" aria-live="polite">
+    <img src="https://cdn-icons-png.flaticon.com/512/616/616490.png" alt="energy">
+    ⚡ <span id="energy">5</span>
+  </div>
+
+  <!-- top bar -->
+  <div class="top-bar">
+    <button class="btn" id="daily-login">🎁 ล็อกอินรายวัน</button>
+    <button class="btn" id="theme-btn">🌞 โหมดมืด</button>
+  </div>
+
+  <div class="container" role="main">
+    <div class="bio-decor">🧬</div>
+    <h1>Merchant of Life</h1>
+    <h3>เกมทดสอบความรู้ทางชีววิทยา</h3>
+
+    <!-- start -->
+    <section id="start-section">
+      <p>เลือกระดับความยาก (ใช้พลังงานต่างกัน)</p>
+      <div class="mode-list">
+        <button class="mode" data-mode="easy" data-cost="1"><span>ง่าย 🌱 <small>(20 วิ/ข้อ, ค่าพลัง 1)</small></span><strong>เริ่ม</strong></button>
+        <button class="mode" data-mode="medium" data-cost="2"><span>ปานกลาง 🌿 <small>(30 วิ/ข้อ, ค่าพลัง 2)</small></span><strong>เริ่ม</strong></button>
+        <button class="mode" data-mode="hard" data-cost="3"><span>ยาก 🌳 <small>(40 วิ/ข้อ, ค่าพลัง 3)</small></span><strong>เริ่ม</strong></button>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn" id="tts-btn">🔊 ฟังคำต้อนรับ</button>
+      </div>
+      <div class="footer">by stepmom อัมพวา</div>
+    </section>
+
+    <!-- quiz -->
+    <section id="quiz-section" style="display:none">
+      <h2 id="question" aria-live="polite"></h2>
+      <div id="options"></div>
+      <div id="timer">เวลาที่เหลือ: <span id="time">0</span> วิ</div>
+      <div class="small-row">
+        <button class="btn" id="show-answer-btn" style="display:none">ดูเฉลย 👀</button>
+        <button class="btn" id="next-btn" style="display:none">➡️ ข้อต่อไป</button>
+      </div>
+      <div class="answer-box" id="answer-box" role="status" aria-live="polite">
+        <p><strong>คำตอบที่ถูกต้อง:</strong> <span id="correct-answer"></span></p>
+        <p><strong>คำอธิบาย:</strong> <span id="explanation"></span></p>
+      </div>
+    </section>
+
+    <!-- summary -->
+    <section id="summary-section" style="display:none">
+      <h2>สรุปผลคะแนน 🎉</h2>
+      <p>คุณตอบถูกทั้งหมด <span id="final-score"></span> / <span id="total-questions"></span> ข้อ</p>
+      <p>พลังงานคงเหลือ ⚡ <span id="final-energy"></span></p>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+        <button class="btn" onclick="restartGame()">🔄 เริ่มใหม่</button>
+        <button class="btn" onclick="openDailyModal()">🎁 ล็อกอินรายวัน</button>
+      </div>
+    </section>
+
+    <!-- lose -->
+    <section id="lose-section" style="display:none">
+      <h1>คุณแพ้ 😢</h1>
+      <p>พลังงานหมดแล้ว!</p>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+        <button class="btn" onclick="restartGame()">🔄 เริ่มใหม่</button>
+        <button class="btn" onclick="openDailyModal()">🎁 ล็อกอินรายวัน</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- CONFIRM OVERLAY: shows after ดูเฉลย (now includes answer + explanation) -->
+  <div id="confirmOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div id="confirmHeader">
+      <h3>กลับไปหน้าหลักเพื่อซื้อโจทย์ข้อถัดไป</h3>
+      <button class="confirm-close" id="confirmCloseBtn" aria-label="ปิด">✖️</button>
+    </div>
+    <div id="confirmBody">
+      <!-- filled dynamically with question answer + explanation -->
+      <p style="margin:0 0 6px 0;color:#666">เฉลยสำหรับข้อปัจจุบัน</p>
+      <div class="confirm-answer" id="overlayAnswer">คำตอบ: —</div>
+      <div class="confirm-explain" id="overlayExplain">คำอธิบาย: —</div>
+      <p style="margin-top:12px;color:#666;font-size:14px">หากต้องการกลับไปหน้าหลักเพื่อเลือกข้อถัดไป ให้กดปุ่ม <strong>ตกลง</strong> ด้านล่าง</p>
+    </div>
+    <div id="bigConfirmBtnWrapper">
+      <button id="bigConfirmBtn" aria-label="ตกลง">ตกลง</button>
+    </div>
+  </div>
+
+  <!-- daily login modal -->
+  <dialog id="loginModal">
+    <header>
+      <strong>🎁 ล็อกอินรายวัน</strong>
+      <button onclick="closeDailyModal()" style="background:none;border:0;cursor:pointer">✖️</button>
+    </header>
+    <div class="body">
+      <p>รับพลังงานฟรี +5 (กดรับได้ครั้งเดียวต่อการเปิดหน้า)</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+        <button class="btn" id="modal-claim-btn">รับพลังงาน</button>
+        <button class="btn" onclick="closeDailyModal()">ปิด</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // ----- elements -----
+    const themeBtn = document.getElementById('theme-btn');
+    const dailyBtn = document.getElementById('daily-login');
+    const loginModal = document.getElementById('loginModal');
+    const modalClaimBtn = document.getElementById('modal-claim-btn');
+    const energyEl = document.getElementById('energy');
+    const energyBox = document.getElementById('energy-box');
+    const startSection = document.getElementById('start-section');
+    const quizSection = document.getElementById('quiz-section');
+    const summarySection = document.getElementById('summary-section');
+    const loseSection = document.getElementById('lose-section');
+    const questionEl = document.getElementById('question');
+    const optionsDiv = document.getElementById('options');
+    const timeEl = document.getElementById('time');
+    const showAnswerBtn = document.getElementById('show-answer-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const answerBox = document.getElementById('answer-box');
+    const correctAnswerEl = document.getElementById('correct-answer');
+    const explanationEl = document.getElementById('explanation');
+    const ttsBtn = document.getElementById('tts-btn');
+
+    // confirm overlay controls
+    const confirmOverlay = document.getElementById('confirmOverlay');
+    const bigConfirmBtn = document.getElementById('bigConfirmBtn');
+    const confirmCloseBtn = document.getElementById('confirmCloseBtn');
+    const overlayAnswer = document.getElementById('overlayAnswer');
+    const overlayExplain = document.getElementById('overlayExplain');
+
+    // ----- state -----
+    let energy = 5;
+    let questions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let timerInterval = null;
+    let timePerQuestion = 20;
+    let dailyClaimed = false; // resets on refresh
+
+    // ----- question bank (10 each) -----
+    const questionSets = {
+      easy: [
+        { q: "หน่วยพื้นฐานของสิ่งมีชีวิตคืออะไร?", options: ["เนื้อเยื่อ","อวัยวะ","เซลล์","ดีเอ็นเอ"], answer: "เซลล์", explain: "เซลล์เป็นหน่วยพื้นฐานที่สุดของสิ่งมีชีวิต" },
+        { q: "พืชใช้กระบวนการใดสร้างอาหาร?", options: ["การหายใจ","การสังเคราะห์ด้วยแสง","การดูดซึม","การสืบพันธุ์"], answer: "การสังเคราะห์ด้วยแสง", explain: "พืชใช้แสงจากดวงอาทิตย์สร้างอาหารจากน้ำและคาร์บอนไดออกไซด์" },
+        { q: "สัตว์หายใจเอาอะไรเข้าและปล่อยอะไรออก?", options: ["ออกซิเจนเข้า คาร์บอนไดออกไซด์ออก","ไนโตรเจนเข้า ออกซิเจนออก","ไอน้ำเข้า ออกซิเจนออก","คาร์บอนไดออกไซด์เข้า ออกซิเจนออก"], answer: "ออกซิเจนเข้า คาร์บอนไดออกไซด์ออก", explain: "สัตว์ต้องใช้ออกซิเจนในการหายใจและปล่อยคาร์บอนไดออกไซด์ออก" },
+        { q: "เลือดประกอบด้วยอะไรบ้าง?", options: ["น้ำกับเกลือ","พลาสมากับเซลล์เม็ดเลือด","น้ำตาลกับโปรตีน","ออกซิเจนกับคาร์บอนไดออกไซด์"], answer: "พลาสมากับเซลล์เม็ดเลือด", explain: "เลือดประกอบด้วยพลาสมาและเซลล์เม็ดเลือดหลายชนิด" },
+        { q: "อวัยวะใดทำหน้าที่ย่อยอาหาร?", options: ["หัวใจ","กระเพาะอาหาร","ตับ","ไต"], answer: "กระเพาะอาหาร", explain: "กระเพาะอาหารย่อยอาหารด้วยกรดและเอนไซม์" },
+        { q: "พืชดูดน้ำทางใด?", options: ["ใบ","ราก","ลำต้น","ดอก"], answer: "ราก", explain: "รากพืชมีขนรากช่วยดูดน้ำและแร่ธาตุจากดิน" },
+        { q: "สัตว์เลี้ยงลูกด้วยน้ำนมคือกลุ่มใด?", options: ["สัตว์ปีก","สัตว์เลื้อยคลาน","สัตว์เลี้ยงลูกด้วยน้ำนม","สัตว์ครึ่งบกครึ่งน้ำ"], answer: "สัตว์เลี้ยงลูกด้วยน้ำนม", explain: "สัตว์กลุ่มนี้มีต่อมน้ำนมสำหรับเลี้ยงลูก" },
+        { q: "พืชต้องการก๊าซอะไรในการสังเคราะห์ด้วยแสง?", options: ["ออกซิเจน","คาร์บอนไดออกไซด์","ไนโตรเจน","ไฮโดรเจน"], answer: "คาร์บอนไดออกไซด์", explain: "คาร์บอนไดออกไซด์ใช้สร้างน้ำตาลในกระบวนการสังเคราะห์ด้วยแสง" },
+        { q: "หัวใจทำหน้าที่อะไร?", options: ["สูบฉีดเลือด","ย่อยอาหาร","ควบคุมสมอง","เก็บพลังงาน"], answer: "สูบฉีดเลือด", explain: "หัวใจสูบฉีดเลือดไปทั่วร่างกายเพื่อส่งออกซิเจน" },
+        { q: "ปอดทำหน้าที่อะไร?", options: ["ดูดซับสารอาหาร","แลกเปลี่ยนก๊าซ","ย่อยอาหาร","กรองของเสีย"], answer: "แลกเปลี่ยนก๊าซ", explain: "ปอดเป็นที่แลกเปลี่ยนออกซิเจนและคาร์บอนไดออกไซด์" }
+      ],
+      medium: [
+        { q: "ดีเอ็นเอ (DNA) อยู่ในส่วนใดของเซลล์?", options: ["ไซโทพลาสซึม","นิวเคลียส","เยื่อหุ้มเซลล์","ไรโบโซม"], answer: "นิวเคลียส", explain: "ดีเอ็นเออยู่ในนิวเคลียสและควบคุมลักษณะของสิ่งมีชีวิต" },
+        { q: "เอนไซม์ทำหน้าที่อะไร?", options: ["ให้พลังงาน","เร่งปฏิกิริยาเคมี","เก็บข้อมูลพันธุกรรม","ย่อยโปรตีนเท่านั้น"], answer: "เร่งปฏิกิริยาเคมี", explain: "เอนไซม์ทำให้ปฏิกิริยาเคมีเกิดเร็วขึ้น" },
+        { q: "อวัยวะใดควบคุมอุณหภูมิของร่างกาย?", options: ["หัวใจ","สมอง","ตับ","ปอด"], answer: "สมอง", explain: "สมองส่วนไฮโปทาลามัสควบคุมอุณหภูมิร่างกาย" },
+        { q: "เลือดหมุนเวียนในร่างกายด้วยอวัยวะใด?", options: ["ตับ","ปอด","หัวใจ","ไต"], answer: "หัวใจ", explain: "หัวใจเป็นปั๊มสูบเลือดไปทั่วร่างกาย" },
+        { q: "กระดูกทำหน้าที่อะไร?", options: ["ย่อยอาหาร","ค้ำจุนร่างกาย","ควบคุมการหายใจ","สร้างเลือดเท่านั้น"], answer: "ค้ำจุนร่างกาย", explain: "กระดูกช่วยพยุงและปกป้องอวัยวะภายใน" },
+        { q: "พืชดูดแร่ธาตุจากที่ใด?", options: ["ใบ","ราก","ลำต้น","ดอก"], answer: "ราก", explain: "รากพืชดูดน้ำและแร่ธาตุจากดิน" },
+        { q: "โปรตีนแตกตัวเป็นอะไรเมื่อถูกย่อย?", options: ["น้ำตาล","กรดอะมิโน","กรดไขมัน","แป้ง"], answer: "กรดอะมิโน", explain: "เอนไซม์ย่อยโปรตีนให้กลายเป็นกรดอะมิโน" },
+        { q: "เลือดประเภทใดที่มีออกซิเจนมาก?", options: ["เลือดดำ","เลือดแดง","เลือดขาว","เลือดจาง"], answer: "เลือดแดง", explain: "เลือดแดงมีฮีโมโกลบินจับออกซิเจน" },
+        { q: "กระบวนการหายใจของเซลล์เรียกว่าอะไร?", options: ["Respiration","Digestion","Transpiration","Excretion"], answer: "Respiration", explain: "กระบวนการนี้สร้างพลังงาน ATP ให้เซลล์" },
+        { q: "เอนไซม์อะไมเลสพบในส่วนใด?", options: ["น้ำลาย","กระเพาะอาหาร","ลำไส้ใหญ่","ตับ"], answer: "น้ำลาย", explain: "อะไมเลสในน้ำลายย่อยแป้งให้เป็นน้ำตาลมอลโทส" }
+      ],
+      hard: [
+        { q: "ไมโทคอนเดรียทำหน้าที่อะไรในเซลล์?", options: ["เก็บพลังงาน","ผลิตพลังงาน","สร้างโปรตีน","ควบคุมสารพันธุกรรม"], answer: "ผลิตพลังงาน", explain: "ไมโทคอนเดรียสร้างพลังงานในรูป ATP" },
+        { q: "ไรโบโซมทำหน้าที่อะไร?", options: ["สร้างโปรตีน","ย่อยสารอาหาร","เก็บพลังงาน","ควบคุมการเคลื่อนไหว"], answer: "สร้างโปรตีน", explain: "ไรโบโซมเป็นแหล่งสังเคราะห์โปรตีนของเซลล์" },
+        { q: "ระบบประสาทประกอบด้วยอะไร?", options: ["สมองและไขสันหลัง","หัวใจและปอด","ตับและไต","กระดูกและกล้ามเนื้อ"], answer: "สมองและไขสันหลัง", explain: "ระบบประสาทกลางควบคุมการทำงานของร่างกาย" },
+        { q: "โครงสร้างใดควบคุมการเข้าออกของสารในเซลล์?", options: ["เยื่อหุ้มเซลล์","นิวเคลียส","ไรโบโซม","ไซโทพลาสซึม"], answer: "เยื่อหุ้มเซลล์", explain: "เยื่อหุ้มเซลล์ควบคุมการเคลื่อนของสารเข้าออกเซลล์" },
+        { q: "กระบวนการใดสร้างพลังงานโดยใช้กลูโคสและออกซิเจน?", options: ["การหายใจระดับเซลล์","การสังเคราะห์ด้วยแสง","การดูดซึม","การเจริญเติบโต"], answer: "การหายใจระดับเซลล์", explain: "เป็นกระบวนการสร้างพลังงาน ATP จากกลูโคส" },
+        { q: "เอนไซม์ไลเปสย่อยอะไร?", options: ["โปรตีน","ไขมัน","แป้ง","กรด"], answer: "ไขมัน", explain: "ไลเปสช่วยย่อยไขมันให้เป็นกรดไขมันและกลีเซอรอล" },
+        { q: "เซลล์ประสาทส่งสัญญาณโดยใช้กระแสไฟฟ้าและอะไร?", options: ["น้ำ","สารเคมี","ไขมัน","โปรตีน"], answer: "สารเคมี", explain: "เซลล์ประสาทส่งสัญญาณผ่านสารสื่อประสาท" },
+        { q: "ระบบขับถ่ายของเสียประกอบด้วยอวัยวะใดบ้าง?", options: ["หัวใจและปอด","ไตและผิวหนัง","สมองและตับ","ตับและม้าม"], answer: "ไตและผิวหนัง", explain: "ไตกรองของเสีย ผิวหนังขับเหงื่อ" },
+        { q: "กระบวนการสร้างโปรตีนในเซลล์เรียกว่าอะไร?", options: ["Translation","Replication","Transcription","Division"], answer: "Translation", explain: "Translation คือขั้นตอนสร้างโปรตีนจาก mRNA" },
+        { q: "รหัสพันธุกรรมถูกถอดเป็น mRNA ที่ขั้นตอนใด?", options: ["Transcription","Translation","Replication","Mutation"], answer: "Transcription", explain: "เป็นขั้นตอนถอดรหัส DNA เป็น mRNA" }
+      ]
+    };
+
+    // ----- helpers -----
+    function shuffleArray(a){
+      for (let i = a.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function updateEnergyUI(){
+      energyEl.textContent = energy;
+      energyBox.style.display = 'flex';
+    }
+
+    // ----- theme -----
+    themeBtn.addEventListener('click', ()=>{
+      document.body.classList.toggle('dark');
+      themeBtn.textContent = document.body.classList.contains('dark') ? '🌙 โหมดสว่าง' : '🌞 โหมดมืด';
+    });
+
+    // ----- tts -----
+    function speakWelcome(){
+      const u = new SpeechSynthesisUtterance('welcome to merchant of life');
+      u.lang = 'en-US'; u.rate = 0.95; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    }
+    ttsBtn.addEventListener('click', speakWelcome);
+
+    // ----- start game (with shuffle, no repeats) -----
+    function startGameWithCost(level, cost){
+      if (energy < cost) { alert(`พลังงานไม่เพียงพอ (ต้องใช้ ${cost})`); openDailyModal(); return; }
+      energy = Math.max(0, energy - cost);
+      updateEnergyUI();
+      speakWelcome();
+
+      // copy and shuffle questions for this round
+      questions = shuffleArray(questionSets[level].slice());
+      currentIndex = 0;
+      score = 0;
+      timePerQuestion = level === 'easy' ? 20 : level === 'medium' ? 30 : 40;
+
+      // show UI
+      startSection.style.display = 'none';
+      quizSection.style.display = 'block';
+      summarySection.style.display = 'none';
+      loseSection.style.display = 'none';
+
+      loadQuestion();
+    }
+
+    // attach mode buttons
+    document.querySelectorAll('.mode').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const mode = btn.dataset.mode;
+        const cost = parseInt(btn.dataset.cost||'1',10);
+        startGameWithCost(mode,cost);
+      });
+    });
+
+    // ----- timer -----
+    function startTimer(){
+      clearInterval(timerInterval);
+      let remaining = timePerQuestion;
+      timeEl.textContent = remaining;
+      timerInterval = setInterval(()=>{
+        remaining--;
+        timeEl.textContent = remaining;
+        if (remaining <= 0){
+          clearInterval(timerInterval);
+          timeUp();
+        }
+      },1000);
+    }
+    function stopTimer(){ clearInterval(timerInterval); }
+
+    function timeUp(){
+      document.querySelectorAll('.option').forEach(b=>b.disabled=true);
+      showAnswerBtn.style.display = 'inline-block';
+      // timeout cost -1 energy
+      energy = Math.max(0, energy - 1);
+      updateEnergyUI();
+      if (energy <= 0) return gameOver();
+    }
+
+    // ----- load question -----
+    function loadQuestion(){
+      if (energy <= 0) return gameOver();
+      showAnswerBtn.style.display='none';
+      nextBtn.style.display='none';
+      answerBox.style.display='none';
+      confirmOverlay.style.display='none';
+      confirmOverlay.setAttribute('aria-hidden','true');
+      stopTimer();
+
+      const q = questions[currentIndex];
+      questionEl.textContent = `ข้อ ${currentIndex+1}: ${q.q}`;
+      optionsDiv.innerHTML = '';
+      q.options.forEach(opt=>{
+        const b = document.createElement('button');
+        b.className='option';
+        b.textContent=opt;
+        b.onclick = ()=>selectAnswer(opt);
+        optionsDiv.appendChild(b);
+      });
+
+      startTimer();
+      // update total questions (for summary)
+      document.getElementById('total-questions').textContent = questions.length;
+    }
+
+    // ----- select answer (no energy decrease on click; +1 on correct) -----
+    function selectAnswer(choice){
+      stopTimer();
+      document.querySelectorAll('.option').forEach(b=>b.disabled=true);
+      showAnswerBtn.style.display='inline-block';
+      const q = questions[currentIndex];
+      if (choice === q.answer){
+        score++;
+        energy++;
+        updateEnergyUI();
+      }
+      // incorrect -> per request, do not deduct energy here
+    }
+
+    // ----- show answer (reveals explanation + show next & overlay) -----
+    showAnswerBtn.addEventListener('click', ()=>{
+      const q = questions[currentIndex];
+      correctAnswerEl.textContent = q.answer;
+      explanationEl.textContent = q.explain;
+      answerBox.style.display = 'block';
+      showAnswerBtn.style.display = 'none';
+      // show small next button if more questions
+      if (currentIndex < questions.length - 1){
+        nextBtn.style.display = 'inline-block';
+      } else {
+        nextBtn.style.display = 'none';
+      }
+
+      // show the big confirm overlay (styled large, near-full screen)
+      // populate overlay with answer + explanation
+      overlayAnswer.textContent = 'คำตอบ: ' + q.answer;
+      overlayExplain.textContent = 'คำอธิบาย: ' + q.explain;
+
+      confirmOverlay.style.display = 'flex';
+      confirmOverlay.setAttribute('aria-hidden','false');
+      // slight entrance animation
+      confirmOverlay.style.transform = 'translateX(-50%) translateY(6px)';
+      setTimeout(()=>{ confirmOverlay.style.transform = 'translateX(-50%) translateY(0)'; }, 10);
+    });
+
+    // next question
+    nextBtn.addEventListener('click', ()=>{
+      currentIndex++;
+      if (currentIndex < questions.length){
+        loadQuestion();
+      } else {
+        showSummary();
+      }
+    });
+
+    // big confirm (ตกลง) button behaviour: go back home
+    bigConfirmBtn.addEventListener('click', ()=>{
+      // close overlay and return to start/home
+      backHome();
+      // tiny UI feedback
+      bigConfirmBtn.textContent = 'กำลังกลับ...';
+      setTimeout(()=>{ bigConfirmBtn.textContent = 'ตกลง'; }, 400);
+    });
+
+    // close overlay without navigating
+    confirmCloseBtn.addEventListener('click', ()=>{
+      confirmOverlay.style.display = 'none';
+      confirmOverlay.setAttribute('aria-hidden','true');
+    });
+
+    function backHome(){
+      stopTimer();
+      quizSection.style.display='none';
+      startSection.style.display='block';
+      answerBox.style.display='none';
+      confirmOverlay.style.display='none';
+      confirmOverlay.setAttribute('aria-hidden','true');
+      nextBtn.style.display='none';
+      showAnswerBtn.style.display='none';
+    }
+
+    // ----- summary / game over / restart -----
+    function showSummary(){
+      stopTimer();
+      quizSection.style.display='none';
+      summarySection.style.display='block';
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-energy').textContent = energy;
+    }
+    function gameOver(){
+      stopTimer();
+      quizSection.style.display='none';
+      loseSection.style.display='block';
+      confirmOverlay.style.display='none';
+      confirmOverlay.setAttribute('aria-hidden','true');
+    }
+    function restartGame(){
+      stopTimer();
+      score=0; currentIndex=0;
+      startSection.style.display='block';
+      summarySection.style.display='none';
+      loseSection.style.display='none';
+      updateEnergyUI();
+      confirmOverlay.style.display='none';
+      confirmOverlay.setAttribute('aria-hidden','true');
+      nextBtn.style.display='none';
+      showAnswerBtn.style.display='none';
+    }
+
+    // ----- daily login modal -----
+    function openDailyModal(){ loginModal.showModal(); }
+    function closeDailyModal(){ loginModal.close(); }
+    dailyBtn.addEventListener('click', openDailyModal);
+    modalClaimBtn.addEventListener('click', ()=>{
+      if (dailyClaimed){ alert('รับแล้ววันนี้'); return; }
+      dailyClaimed = true;
+      energy += 5;
+      updateEnergyUI();
+      alert('รับพลังงานฟรี +5 ⚡ สำเร็จ!');
+      dailyBtn.disabled = true; dailyBtn.textContent = '✅ รับแล้ววันนี้'; dailyBtn.style.opacity = .6;
+      modalClaimBtn.disabled = true; modalClaimBtn.textContent = 'รับแล้ว'; modalClaimBtn.style.opacity = .6;
+      closeDailyModal();
+    });
+
+    // initial UI
+    updateEnergyUI();
+
+    // expose controls used in inline attributes
+    window.restartGame = restartGame;
+    window.openDailyModal = openDailyModal;
+    window.closeDailyModal = closeDailyModal;
+  </script>
+</body>
+</html>
